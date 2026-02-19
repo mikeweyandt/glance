@@ -223,8 +223,15 @@ func fetchYoutubeChannelUploads(channelOrPlaylistIDs []string, VideoUrlBase stri
 				}
 			}
 
+			var thumbnailUrl = v.Group.Thumbnail.Url
+
+			// Invidious frontend does not include the full URL for thumbnails, so we need to add the base URL if it's missing
+			if VideoUrlBase != "" {
+				thumbnailUrl = VideoUrlBase + thumbnailUrl
+			}
+
 			videos = append(videos, video{
-				ThumbnailUrl: v.Group.Thumbnail.Url,
+				ThumbnailUrl: thumbnailUrl,
 				Title:        v.Title,
 				Url:          videoUrl,
 				Author:       response.Channel,
