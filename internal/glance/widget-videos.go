@@ -23,6 +23,7 @@ var (
 type videosWidget struct {
 	widgetBase        `yaml:",inline"`
 	Videos            videoList `yaml:"-"`
+	VideoUrlBase	  string    `yaml:"video-url-base"`
 	VideoUrlTemplate  string    `yaml:"video-url-template"`
 	Style             string    `yaml:"style"`
 	CollapseAfter     int       `yaml:"collapse-after"`
@@ -67,7 +68,7 @@ func (widget *videosWidget) initialize() error {
 }
 
 func (widget *videosWidget) update(ctx context.Context) {
-	videos, err := fetchYoutubeChannelUploads(widget.Channels, widget.VideoUrlTemplate, widget.IncludeShorts, widget.SortBy)
+	videos, err := fetchYoutubeChannelUploads(widget.Channels, widget.VideoUrlBase, widget.VideoUrlTemplate, widget.IncludeShorts, widget.SortBy)
 
 	if !widget.canContinueUpdateAfterHandlingErr(err) {
 		return
@@ -166,18 +167,22 @@ func (v videoList) sortByUpdated() videoList {
 	return v
 }
 
-func fetchYoutubeChannelUploads(channelOrPlaylistIDs []string, videoUrlTemplate string, includeShorts bool, sortBy string) (videoList, error) {
+func fetchYoutubeChannelUploads(channelOrPlaylistIDs []string, VideoUrlBase string, videoUrlTemplate string, includeShorts bool, sortBy string) (videoList, error) {
 	requests := make([]*http.Request, 0, len(channelOrPlaylistIDs))
+
+	if VideoUrlBase == "" {
+		VideoUrlBase = "https://www.youtube.com"
+	}
 
 	for i := range channelOrPlaylistIDs {
 		var feedUrl string
 		if after, ok := strings.CutPrefix(channelOrPlaylistIDs[i], videosWidgetPlaylistPrefix); ok {
-			feedUrl = "https://www.youtube.com/feeds/videos.xml?playlist_id=" + after
+			feedUrl = VideoUrlBase + "/feeds/videos.xml?playlist_id=" + after
 		} else if !includeShorts && strings.HasPrefix(channelOrPlaylistIDs[i], "UC") {
 			playlistId := strings.Replace(channelOrPlaylistIDs[i], "UC", "UULF", 1)
-			feedUrl = "https://www.youtube.com/feeds/videos.xml?playlist_id=" + playlistId
+			feedUrl = VideoUrlBase + "/feeds/videos.xml?playlist_id=" + playlistId
 		} else {
-			feedUrl = "https://www.youtube.com/feeds/videos.xml?channel_id=" + channelOrPlaylistIDs[i]
+			feedUrl = VideoUrlBase + "/feeds/videos.xml?channel_id=" + channelOrPlaylistIDs[i]
 		}
 
 		request, _ := http.NewRequest("GET", feedUrl, nil)
